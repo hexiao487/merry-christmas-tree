@@ -541,52 +541,31 @@
     treeGroup.add(inst);
   })();
 
-  // 树干
+  // 树干（只保留躯干，不要外伸的树根/杂枝）
   const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: C(0x9d8a76), roughness: 0.95, metalness: 0.02 });
   (function buildTrunk() {
-    const g = new THREE.CylinderGeometry(0.150, 0.300, 2.05, 26, 5, true);
+    const g = new THREE.CylinderGeometry(0.150, 0.320, 2.10, 26, 5, true);
     const m = new THREE.Mesh(g, barkMat);
-    m.position.y = 0.46;
+    m.position.y = 0.43;
     treeGroup.add(m);
     const capG = new THREE.CylinderGeometry(0.150, 0.150, 0.03, 26);
     const capM = new THREE.MeshStandardMaterial({ color: C(0x6d5945), roughness: 1 });
     const cap = new THREE.Mesh(capG, capM);
     cap.position.y = 1.49;
     treeGroup.add(cap);
-    const flare = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.48, 0.30, 20, 2, true), barkMat);
-    flare.position.y = 0.10;
-    treeGroup.add(flare);
-    const flareTop = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.02, 20), capM);
-    flareTop.position.y = 0.27;
-    treeGroup.add(flareTop);
-  })();
-
-  // 树根：向外拱起再扎进雪里
-  (function buildRoots() {
-    const N = 7;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + 0.22 + (rnd() - 0.5) * 0.14;
-      const spread = 0.62 + rnd() * 0.26;
-      const lift = 0.085 + rnd() * 0.065;
-      const p = [
-        new THREE.Vector3(Math.cos(a) * 0.34, 0.30, Math.sin(a) * 0.34),
-        new THREE.Vector3(Math.cos(a) * 0.42, 0.20, Math.sin(a) * 0.42),
-        new THREE.Vector3(Math.cos(a) * spread * 0.40, lift, Math.sin(a) * spread * 0.40),
-        new THREE.Vector3(Math.cos(a) * spread * 0.74, lift * 0.66, Math.sin(a) * spread * 0.74),
-        new THREE.Vector3(Math.cos(a) * spread, -0.46 - rnd() * 0.08, Math.sin(a) * spread)
-      ];
-      const curve = new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0.35);
-      treeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.068, 9, false), barkMat));
-      const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), barkMat);
-      tipCap.position.copy(p[4]);
-      treeGroup.add(tipCap);
-      const sub = new THREE.CatmullRomCurve3([
-        p[3].clone(),
-        new THREE.Vector3(Math.cos(a + 0.46) * spread * 0.90, lift * 0.46, Math.sin(a + 0.46) * spread * 0.90),
-        new THREE.Vector3(Math.cos(a + 0.60) * spread * 1.10, -0.11, Math.sin(a + 0.60) * spread * 1.10)
-      ], false, 'catmullrom', 0.4);
-      treeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(sub, 16, 0.034, 7, false), barkMat));
+    // 树干根部自然加粗，直接没入雪里
+    const flarePts = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const y = 0.30 - t * 0.52;
+      const r = 0.30 + 0.26 * Math.pow(t, 1.6);
+      flarePts.push(new THREE.Vector2(r, y));
     }
+    const flare = new THREE.Mesh(new THREE.LatheGeometry(flarePts, 28), barkMat);
+    treeGroup.add(flare);
+    const flareTop = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.02, 24), capM);
+    flareTop.position.y = 0.30;
+    treeGroup.add(flareTop);
   })();
 
   // 树底环境遮蔽
@@ -841,20 +820,48 @@
     scene.add(mesh);
   })();
 
-  /* ---------- 树下礼物盒（节日气氛） ---------- */
+  /* ---------- 树下礼物盒（稳稳放在雪地上，带接触阴影与坡度贴合） ---------- */
+  function groundNormal(x, z) {
+    const e = 0.06;
+    const dx = (groundY(x + e, z) - groundY(x - e, z)) / (2 * e);
+    const dz = (groundY(x, z + e) - groundY(x, z - e)) / (2 * e);
+    return new THREE.Vector3(-dx, 1, -dz).normalize();
+  }
   (function buildGifts() {
     const giftGroup = new THREE.Group();
     scene.add(giftGroup);
+
+    // 接触阴影贴图
+    const shS = 128, shC = cv(shS), shG = shC.getContext('2d');
+    const shGrad = shG.createRadialGradient(shS / 2, shS / 2, 0, shS / 2, shS / 2, shS / 2);
+    shGrad.addColorStop(0.0, 'rgba(0,0,0,0.72)');
+    shGrad.addColorStop(0.45, 'rgba(0,0,0,0.42)');
+    shGrad.addColorStop(0.78, 'rgba(0,0,0,0.12)');
+    shGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+    shG.fillStyle = shGrad; shG.fillRect(0, 0, shS, shS);
+    const shTex = new THREE.CanvasTexture(shC);
+    const shMat = new THREE.MeshBasicMaterial({ map: shTex, transparent: true, opacity: 0.9, depthWrite: false });
+
     const specs = [
-      { w: 0.46, h: 0.30, d: 0.38, c: 0xc21a30, r: 0xf2c14e, a: 0.62, rad: 1.16 },
-      { w: 0.32, h: 0.25, d: 0.30, c: 0x1f7a4d, r: 0xf2c14e, a: 1.55, rad: 1.34 },
-      { w: 0.38, h: 0.24, d: 0.34, c: 0x2f5fa8, r: 0xe8ecf1, a: 2.52, rad: 1.12 },
-      { w: 0.30, h: 0.22, d: 0.28, c: 0xf2c14e, r: 0xc21a30, a: 3.58, rad: 1.26 },
-      { w: 0.42, h: 0.28, d: 0.34, c: 0xe8ecf1, r: 0xc21a30, a: 4.45, rad: 1.18 },
-      { w: 0.28, h: 0.20, d: 0.26, c: 0x9b2335, r: 0xf2c14e, a: 5.38, rad: 1.38 },
-      { w: 0.34, h: 0.23, d: 0.30, c: 0x1f7a4d, r: 0xe8ecf1, a: 0.08, rad: 1.52 }
+      { w: 0.46, h: 0.30, d: 0.38, c: 0xc21a30, r: 0xf2c14e, a: 0.72, rad: 1.72 },
+      { w: 0.32, h: 0.25, d: 0.30, c: 0x1f7a4d, r: 0xf2c14e, a: 1.52, rad: 1.90 },
+      { w: 0.38, h: 0.24, d: 0.34, c: 0x2f5fa8, r: 0xe8ecf1, a: 2.34, rad: 1.66 },
+      { w: 0.30, h: 0.22, d: 0.28, c: 0xf2c14e, r: 0xc21a30, a: 3.32, rad: 1.82 },
+      { w: 0.42, h: 0.28, d: 0.34, c: 0xe8ecf1, r: 0xc21a30, a: 4.20, rad: 1.70 },
+      { w: 0.28, h: 0.20, d: 0.26, c: 0x9b2335, r: 0xf2c14e, a: 5.02, rad: 1.94 },
+      { w: 0.34, h: 0.23, d: 0.30, c: 0x1f7a4d, r: 0xe8ecf1, a: 5.70, rad: 1.78 }
     ];
     specs.forEach(function (sp) {
+      const x = Math.cos(sp.a) * sp.rad, z = Math.sin(sp.a) * sp.rad;
+      const gy = groundY(x, z);
+
+      // 接触阴影：平贴在雪面上（随坡度贴合）
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(sp.w * 2.0, sp.d * 2.0), shMat);
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.set(x, gy + 0.012, z);
+      sh.renderOrder = 2;
+      giftGroup.add(sh);
+
       const g = new THREE.Group();
       const boxMat = new THREE.MeshStandardMaterial({
         color: C(sp.c), roughness: 0.55, metalness: 0.05,
@@ -880,9 +887,12 @@
       bowRr.position.set(sp.w * 0.11, sp.h + 0.015, 0); bowRr.rotation.y = Math.PI / 2; bowRr.rotation.z = -0.55;
       g.add(bowRr);
 
-      const x = Math.cos(sp.a) * sp.rad, z = Math.sin(sp.a) * sp.rad;
-      g.position.set(x, groundY(x, z) + 0.02, z);
-      g.rotation.y = sp.a * 1.7;
+      // 底部直接坐进雪里一点点（-0.015），并按雪地坡度倾斜，避免看起来悬空
+      const n = groundNormal(x, z);
+      const qTilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.a * 1.7);
+      g.quaternion.copy(qTilt).multiply(qYaw);
+      g.position.set(x, gy - 0.015, z);
       giftGroup.add(g);
     });
   })();
