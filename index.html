@@ -95,6 +95,42 @@
   #fallback img{width:100%;height:100%;object-fit:contain}
   body.no3d #fallback{display:block}
   body.no3d #tip{display:none}
+
+  /* ---------- 手机竖屏 / 小屏优化 ---------- */
+  @media (max-width: 640px), (orientation: portrait) and (max-width: 900px){
+    #stage::before{background-position:50% 56%}
+    #vignette{
+      background:
+        radial-gradient(ellipse 110% 70% at 50% 48%, rgba(4,8,16,0) 42%, rgba(4,8,16,.20) 82%, rgba(4,8,16,.46) 100%),
+        linear-gradient(180deg, rgba(4,8,16,.42) 0%, rgba(4,8,16,0) 13%, rgba(4,8,16,0) 84%, rgba(4,8,16,.34) 100%);
+    }
+    #hud{
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 14px;
+    }
+    #title .cn{font-size: clamp(26px, 8.2vw, 40px); letter-spacing:.04em}
+    #title .en{margin-top:2px; font-size: clamp(10px, 3vw, 14px); letter-spacing:.24em}
+    #tip{
+      bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      font-size: 11.5px; letter-spacing:.02em; color:#c6d4e6;
+      padding: 0 10px;
+    }
+    #musicBtn{
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+      padding: 9px 14px 9px 12px; gap:7px;
+      font-size: 13px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,230,180,.28), 0 0 0 3px rgba(255,190,90,.10);
+    }
+    #musicBtn .eq{height:11px}
+    #musicBtn .ico{font-size:1.05em}
+  }
+  @media (max-height: 520px) and (orientation: landscape){
+    #hud{padding: 6px 10px 10px}
+    #title .cn{font-size: clamp(18px, 4.6vh, 30px)}
+    #title .en{font-size: clamp(9px, 2.2vh, 14px); margin-top:1px}
+    #musicBtn{bottom: 12px; right: 12px; padding: 7px 13px; font-size: 12.5px}
+    #tip{bottom: 4px; font-size: 11px}
+  }
 </style>
 </head>
 <body>
@@ -204,7 +240,8 @@
     });
   } catch (e) { document.body.classList.add('no3d'); bootDone(); return; }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const DPR_CAP = window.innerWidth < 700 ? 1.6 : 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.setClearColor(0x000000, 0);          // 透明底，让 CSS 上的节日雪夜贴图透上来
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -454,11 +491,11 @@
 
   // 针叶簇：InstancedMesh
   (function buildFoliage() {
-    const COUNT = 5400;
+    const COUNT = 6000;
     const geo = new THREE.PlaneGeometry(1, 1, 1, 1);
     geo.translate(0, 0.5, 0);
     const mat = new THREE.MeshLambertMaterial({
-      map: needleTex, alphaTest: 0.40, side: THREE.DoubleSide, transparent: false,
+      map: needleTex, alphaTest: 0.32, side: THREE.DoubleSide, transparent: false,
       emissive: C(0x08160f), emissiveIntensity: 1.0
     });
     const inst = new THREE.InstancedMesh(geo, mat, COUNT);
@@ -505,6 +542,42 @@
     treeGroup.add(inst);
   })();
 
+  // 不透光内芯：藏在针叶里面的一棵实心暗绿树体，防止从针叶缝隙透光看到树后面的灯
+  (function buildInnerCore() {
+    // 带一点斑驳明暗的树体纹理
+    const S = 256, c = cv(S), g = c.getContext('2d');
+    g.fillStyle = '#0e2416'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 1600; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 2 + rnd() * 10;
+      const l = 6 + rnd() * 13;
+      g.fillStyle = 'hsla(' + (118 + rnd() * 22).toFixed(0) + ',38%,' + l.toFixed(0) + '%,' + (0.25 + rnd() * 0.4).toFixed(2) + ')';
+      g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+    }
+    const coreTex = new THREE.CanvasTexture(c);
+    coreTex.wrapS = THREE.RepeatWrapping; coreTex.wrapT = THREE.RepeatWrapping;
+    coreTex.repeat.set(3, 2);
+    coreTex.encoding = THREE.sRGBEncoding;
+
+    // 旋转体轮廓：从底部封口 → 沿树形收拢到树尖
+    const pts = [new THREE.Vector2(0.0001, TREE.baseY - 0.01)];
+    const N = 26;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const h = 0.012 + t * 0.945;
+      const r = Math.max(0.035, radiusAt(h) * (0.88 - 0.03 * t));
+      pts.push(new THREE.Vector2(r, TREE.baseY + h * TREE.H));
+    }
+    pts.push(new THREE.Vector2(0.0001, TREE.baseY + 0.96 * TREE.H));
+    const geo = new THREE.LatheGeometry(pts, 40);
+    const mat = new THREE.MeshLambertMaterial({
+      map: coreTex, color: C(0x6f8f74), side: THREE.DoubleSide,
+      emissive: C(0x07130b), emissiveIntensity: 1.0
+    });
+    const core = new THREE.Mesh(geo, mat);
+    core.frustumCulled = false;
+    treeGroup.add(core);
+  })();
+
   // 枝头积雪
   (function buildSnowDust() {
     const COUNT = 1900;
@@ -541,31 +614,18 @@
     treeGroup.add(inst);
   })();
 
-  // 树干（只保留躯干，不要外伸的树根/杂枝）
+  // 树干：光溜溜一根躯干直插雪里，没有任何外伸的树根或裙边
   const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: C(0x9d8a76), roughness: 0.95, metalness: 0.02 });
   (function buildTrunk() {
-    const g = new THREE.CylinderGeometry(0.150, 0.320, 2.10, 26, 5, true);
+    const g = new THREE.CylinderGeometry(0.155, 0.255, 2.30, 28, 6, true);
     const m = new THREE.Mesh(g, barkMat);
-    m.position.y = 0.43;
+    m.position.y = 0.34;
     treeGroup.add(m);
-    const capG = new THREE.CylinderGeometry(0.150, 0.150, 0.03, 26);
+    const capG = new THREE.CylinderGeometry(0.155, 0.155, 0.03, 26);
     const capM = new THREE.MeshStandardMaterial({ color: C(0x6d5945), roughness: 1 });
     const cap = new THREE.Mesh(capG, capM);
-    cap.position.y = 1.49;
+    cap.position.y = 1.50;
     treeGroup.add(cap);
-    // 树干根部自然加粗，直接没入雪里
-    const flarePts = [];
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      const y = 0.30 - t * 0.52;
-      const r = 0.30 + 0.26 * Math.pow(t, 1.6);
-      flarePts.push(new THREE.Vector2(r, y));
-    }
-    const flare = new THREE.Mesh(new THREE.LatheGeometry(flarePts, 28), barkMat);
-    treeGroup.add(flare);
-    const flareTop = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.02, 24), capM);
-    flareTop.position.y = 0.30;
-    treeGroup.add(flareTop);
   })();
 
   // 树底环境遮蔽
@@ -844,7 +904,7 @@
 
     const specs = [
       { w: 0.46, h: 0.30, d: 0.38, c: 0xc21a30, r: 0xf2c14e, a: 0.72, rad: 1.72 },
-      { w: 0.32, h: 0.25, d: 0.30, c: 0x1f7a4d, r: 0xf2c14e, a: 1.52, rad: 1.90 },
+      { w: 0.32, h: 0.25, d: 0.30, c: 0x1f7a4d, r: 0xf2c14e, a: 2.02, rad: 1.86 },
       { w: 0.38, h: 0.24, d: 0.34, c: 0x2f5fa8, r: 0xe8ecf1, a: 2.34, rad: 1.66 },
       { w: 0.30, h: 0.22, d: 0.28, c: 0xf2c14e, r: 0xc21a30, a: 3.32, rad: 1.82 },
       { w: 0.42, h: 0.28, d: 0.34, c: 0xe8ecf1, r: 0xc21a30, a: 4.20, rad: 1.70 },
@@ -994,8 +1054,14 @@
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function aspectFit() {
     const r = window.innerWidth / window.innerHeight;
-    return r < 0.85 ? 1.36 : (r < 1.25 ? 1.13 : 1.0);
+    return r < 0.62 ? 1.40 : (r < 0.85 ? 1.36 : (r < 1.25 ? 1.13 : 1.0));
   }
+  // 手机/平板触屏：提示改成手势说法
+  (function touchTip(){
+    const tip = document.getElementById('tip');
+    const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+    if (tip && coarse) tip.textContent = '单指左右拖动 = 绕树旋转 · 双指捏合 = 拉近拉远';
+  })();
 
   const pointers = new Map();
   let lastX = 0, pinchStart = 0, pinchZoom0 = 0;
@@ -1069,7 +1135,7 @@
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
