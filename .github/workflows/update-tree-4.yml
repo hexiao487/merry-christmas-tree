@@ -1,0 +1,23 @@
+name: update-tree-4
+on:
+  push:
+    paths:
+      - '.github/workflows/update-tree-4.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch index
+        run: |
+          curl -sSL --fail --retry 4 -o index.html "https://aka.doubaocdn.com/s/27i88qqsVn"
+          ls -l index.html
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "fix: restore shorter trunk height; compact circular music toggle" || echo nothing
+          git push
