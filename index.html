@@ -50,33 +50,24 @@
     text-shadow:0 1px 10px rgba(0,0,0,.9);
   }
 
-  /* 圣诞音乐按钮 */
+  /* 圣诞音乐按钮：小圆形纯图标，点一下开/关 */
   #musicBtn{
-    position:fixed;right:clamp(12px,2vw,26px);bottom:clamp(34px,5vh,54px);z-index:12;
-    display:flex;align-items:center;gap:9px;padding:11px 18px 11px 15px;border-radius:999px;
-    border:1px solid rgba(255,214,140,.62);
-    background:linear-gradient(135deg, #a5172a 0%, #7a0f1e 58%, #5c0a16 100%);
-    color:#ffeccb;font-family:inherit;font-size:clamp(13px,1.15vw,15px);font-weight:700;letter-spacing:.06em;
-    cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;
-    box-shadow:0 8px 26px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,230,180,.28), 0 0 0 4px rgba(255,190,90,.10);
-    transition:transform .16s ease, box-shadow .3s ease, filter .3s ease;
+    position:fixed;right:clamp(12px,2vw,24px);bottom:clamp(32px,5vh,50px);z-index:12;
+    width:46px;height:46px;padding:0;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(255,214,140,.5);
+    background:linear-gradient(135deg,#8c1222 0%,#5c0a16 100%);
+    color:#ffeccb;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;
+    box-shadow:0 5px 16px rgba(0,0,0,.48);
+    opacity:.82;transition:transform .15s ease, box-shadow .3s ease, opacity .3s ease;
   }
-  #musicBtn:hover{transform:translateY(-1px);filter:brightness(1.08)}
-  #musicBtn:active{transform:translateY(1px) scale(.985)}
-  #musicBtn .ico{font-size:1.15em;line-height:1;display:inline-block;transform-origin:50% 60%}
-  #musicBtn.on{border-color:rgba(255,226,160,.95);box-shadow:0 8px 26px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,230,180,.4), 0 0 0 4px rgba(255,196,96,.22), 0 0 30px rgba(255,140,60,.38)}
-  #musicBtn.on .ico{animation:notebob 1.1s ease-in-out infinite}
-  @keyframes notebob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-4px) rotate(8deg)}}
-  #musicBtn .eq{display:inline-flex;align-items:flex-end;gap:2px;height:13px;margin-left:1px}
-  #musicBtn .eq i{display:block;width:2.5px;height:4px;border-radius:2px;background:#ffd88a;opacity:.45}
-  #musicBtn.on .eq i{opacity:1;animation:eqbar .9s ease-in-out infinite}
-  #musicBtn.on .eq i:nth-child(2){animation-delay:.18s}
-  #musicBtn.on .eq i:nth-child(3){animation-delay:.36s}
-  @keyframes eqbar{0%,100%{height:4px}50%{height:13px}}
-  #musicBtn::after{content:"";position:absolute;inset:0;border-radius:999px;pointer-events:none;
-    background:linear-gradient(115deg,transparent 30%,rgba(255,240,200,.16) 46%,transparent 60%);
-    background-size:220% 100%;animation:shine 4.5s linear infinite}
-  @keyframes shine{0%{background-position:160% 0}100%{background-position:-60% 0}}
+  #musicBtn .ico{font-size:20px;line-height:1;display:block;filter:grayscale(.6);opacity:.8;transition:filter .3s ease,opacity .3s ease}
+  #musicBtn.on{opacity:1;border-color:rgba(255,226,160,.95);
+    box-shadow:0 5px 16px rgba(0,0,0,.48), 0 0 18px rgba(255,150,70,.55), 0 0 0 3px rgba(255,196,96,.20)}
+  #musicBtn.on .ico{filter:none;opacity:1;animation:notebob 1.6s ease-in-out infinite}
+  @keyframes notebob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(6deg)}}
+  #musicBtn:hover{transform:scale(1.06)}
+  #musicBtn:active{transform:scale(.94)}
 
   #boot{
     position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
@@ -115,20 +106,18 @@
       padding: 0 10px;
     }
     #musicBtn{
+      width:42px; height:42px;
       right: calc(10px + env(safe-area-inset-right, 0px));
       bottom: calc(30px + env(safe-area-inset-bottom, 0px));
-      padding: 9px 14px 9px 12px; gap:7px;
-      font-size: 13px;
-      box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,230,180,.28), 0 0 0 3px rgba(255,190,90,.10);
     }
-    #musicBtn .eq{height:11px}
-    #musicBtn .ico{font-size:1.05em}
+    #musicBtn .ico{font-size:18px}
   }
   @media (max-height: 520px) and (orientation: landscape){
     #hud{padding: 6px 10px 10px}
     #title .cn{font-size: clamp(18px, 4.6vh, 30px)}
     #title .en{font-size: clamp(9px, 2.2vh, 14px); margin-top:1px}
-    #musicBtn{bottom: 12px; right: 12px; padding: 7px 13px; font-size: 12.5px}
+    #musicBtn{width:36px; height:36px; bottom:10px; right:10px}
+    #musicBtn .ico{font-size:16px}
     #tip{bottom: 4px; font-size: 11px}
   }
 </style>
@@ -142,10 +131,8 @@
 <div id="hud"><h1 id="title"><span class="cn"></span><span class="en"></span></h1></div>
 <div id="tip">按住左右拖动 = 绕树旋转 · 滚轮 / 双指 = 远近</div>
 
-<button id="musicBtn" type="button" aria-pressed="false" aria-label="圣诞音乐开关">
+<button id="musicBtn" type="button" aria-pressed="false" aria-label="圣诞音乐" title="音乐开/关">
   <span class="ico">🎵</span>
-  <span id="musicLabel">点击开启音乐</span>
-  <span class="eq"><i></i><i></i><i></i></span>
 </button>
 <audio id="bgm" src="assets/music.m4a" loop preload="auto"></audio>
 
@@ -193,14 +180,14 @@
   (function initMusic(){
     const audio = document.getElementById('bgm');
     const btn = document.getElementById('musicBtn');
-    const label = document.getElementById('musicLabel');
     if (!audio || !btn) return;
     audio.volume = 0.56;
     let started = false, userPaused = false;
     function render(on){
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      label.textContent = on ? '音乐 开' : (started ? '音乐 关' : '点击开启音乐');
+      btn.setAttribute('aria-label', on ? '关闭圣诞音乐' : '开启圣诞音乐');
+      btn.title = on ? '音乐 开（点击关闭）' : '音乐 关（点击开启）';
     }
     function tryPlay(){
       if (userPaused) return;
@@ -617,9 +604,10 @@
   // 树干：光溜溜一根躯干直插雪里，没有任何外伸的树根或裙边
   const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: C(0x9d8a76), roughness: 0.95, metalness: 0.02 });
   (function buildTrunk() {
-    const g = new THREE.CylinderGeometry(0.155, 0.255, 2.30, 28, 6, true);
+    // 恢复之前的树干高度：只露出雪面到树冠下沿这一小段，底部直接埋进雪里
+    const g = new THREE.CylinderGeometry(0.150, 0.290, 1.58, 28, 6, true);
     const m = new THREE.Mesh(g, barkMat);
-    m.position.y = 0.34;
+    m.position.y = 0.76;
     treeGroup.add(m);
     const capG = new THREE.CylinderGeometry(0.155, 0.155, 0.03, 26);
     const capM = new THREE.MeshStandardMaterial({ color: C(0x6d5945), roughness: 1 });
