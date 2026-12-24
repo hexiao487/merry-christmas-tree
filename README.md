@@ -21,3 +21,5 @@
 - `index.html` 单文件页面（内联 CSS/JS，仅依赖 three.js）
 - `assets/bg.jpg` 背景贴图 · `assets/music.m4a` 圣诞音乐 · `assets/tree.jpg` 无 WebGL 时的降级图
 - `vendor/three.min.js` three.js r149
+
+最近更新：2026-12-24（喜庆背景 + 圣诞音乐版）
